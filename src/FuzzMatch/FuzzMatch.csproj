@@ -1,0 +1,53 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>12</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <RootNamespace>FuzzMatch</RootNamespace>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <PackageId>FuzzMatch</PackageId>
+    <Version>0.1.0</Version>
+    <Title>FuzzMatch</Title>
+    <Authors>Israel Iyonsi</Authors>
+    <Copyright>Copyright (c) 2026 Israel Iyonsi</Copyright>
+    <Description>Fast fuzzy string matching and best-match extraction for .NET with rapidfuzz semantics: Fuzz.Ratio, PartialRatio, TokenSortRatio, TokenSetRatio, WRatio and QRatio scoring 0-100, plus Levenshtein, Indel, Jaro, Jaro-Winkler, Hamming and LCS distance kernels with normalized similarities, and Process.ExtractOne/Extract/ExtractAll/ExtractSorted for pulling the best matches out of any collection via a selector. Scores are verified against thousands of vectors generated from the rapidfuzz reference implementation. Bit-parallel Myers/Hyyroe kernels (single word up to 64 chars, block variant beyond) with genuine scoreCutoff early exits inside the kernels, span-based and allocation-free on the Ratio hot path. Powers deduplication, search-as-you-type, record linkage and name screening. Zero external dependencies.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/IsraelIyonsi/FuzzMatch.NET</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/IsraelIyonsi/FuzzMatch.NET</PackageProjectUrl>
+    <PackageTags>fuzzy;matching;levenshtein;jaro-winkler;rapidfuzz;fuzzywuzzy;similarity;string-distance;dedup;search</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageReleaseNotes>See https://github.com/IsraelIyonsi/FuzzMatch.NET/blob/main/CHANGELOG.md</PackageReleaseNotes>
+    <RepositoryType>git</RepositoryType>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(GITHUB_ACTIONS)' == 'true'">
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.SourceLink.GitHub" Version="8.0.0" PrivateAssets="All" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="FuzzMatch.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+    <None Include="..\..\LICENSE" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+</Project>

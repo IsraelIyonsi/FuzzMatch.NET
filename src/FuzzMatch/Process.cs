@@ -1,0 +1,214 @@
+using FuzzMatch.Internal;
+
+namespace FuzzMatch;
+
+/// <summary>
+/// Preprocessing and best-match extraction over collections of choices.
+/// The extraction methods score every choice against a query with a <see cref="Scorer"/>
+/// (<see cref="Fuzz.WRatio(string, string, double)"/> by default) and keep matches whose
+/// score is at least <c>scoreCutoff</c>.
+/// </summary>
+public static class Process
+{
+    private const int DefaultExtractLimit = 5;
+    private static readonly Scorer DefaultScorer = Fuzz.WRatio;
+
+    /// <summary>
+    /// The default preprocessor used by every <see cref="Fuzz"/> scorer: replaces each
+    /// non-alphanumeric character with a space, trims spaces from both ends, and lowercases
+    /// with the invariant culture. Alphanumeric means the Unicode letter and number categories
+    /// (Lu, Ll, Lt, Lm, Lo, Nd, Nl, No); interior whitespace runs are preserved, not collapsed.
+    /// </summary>
+    public static string Default(string input)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        return DefaultProcessor.Process(input);
+    }
+
+    /// <summary>
+    /// Returns the best match for <paramref name="query"/> among <paramref name="choices"/>,
+    /// or null when no choice reaches <paramref name="scoreCutoff"/>. Ties keep the earliest choice.
+    /// </summary>
+    public static ExtractResult<string>? ExtractOne(
+        string query,
+        IEnumerable<string> choices,
+        Scorer? scorer = null,
+        double scoreCutoff = 0.0) =>
+        ExtractOne(query, choices, IdentitySelector, scorer, scoreCutoff);
+
+    /// <summary>
+    /// Returns the best match for <paramref name="query"/> among <paramref name="choices"/>,
+    /// comparing the text produced by <paramref name="selector"/>, or null when no choice reaches
+    /// <paramref name="scoreCutoff"/>. Ties keep the earliest choice.
+    /// </summary>
+    public static ExtractResult<T>? ExtractOne<T>(
+        string query,
+        IEnumerable<T> choices,
+        Func<T, string> selector,
+        Scorer? scorer = null,
+        double scoreCutoff = 0.0)
+    {
+        Validate(query, choices, selector, scoreCutoff);
+        Scorer effectiveScorer = scorer ?? DefaultScorer;
+
+        ExtractResult<T>? best = null;
+        double runningCutoff = scoreCutoff;
+        int index = 0;
+        foreach (T choice in choices)
+        {
+            string text = SelectText(choice, selector, index);
+            double score = effectiveScorer(query, text, runningCutoff);
+            if (score >= runningCutoff && (best is null || score > best.Score))
+            {
+                best = new ExtractResult<T>(choice, score, index);
+                runningCutoff = Math.Max(scoreCutoff, score);
+            }
+
+            index++;
+        }
+
+        return best;
+    }
+
+    /// <summary>
+    /// Returns the best <paramref name="limit"/> matches, sorted by descending score.
+    /// Equal scores keep the original choice order.
+    /// </summary>
+    public static IReadOnlyList<ExtractResult<string>> Extract(
+        string query,
+        IEnumerable<string> choices,
+        int limit = DefaultExtractLimit,
+        Scorer? scorer = null,
+        double scoreCutoff = 0.0) =>
+        Extract(query, choices, IdentitySelector, limit, scorer, scoreCutoff);
+
+    /// <inheritdoc cref="Extract(string, IEnumerable{string}, int, Scorer, double)"/>
+    public static IReadOnlyList<ExtractResult<T>> Extract<T>(
+        string query,
+        IEnumerable<T> choices,
+        Func<T, string> selector,
+        int limit = DefaultExtractLimit,
+        Scorer? scorer = null,
+        double scoreCutoff = 0.0)
+    {
+        if (limit < 1)
+        {
+            throw new ArgumentOutOfRangeException(nameof(limit), limit, "limit must be at least 1.");
+        }
+
+        List<ExtractResult<T>> matches = Collect(query, choices, selector, scorer, scoreCutoff);
+        SortByScoreDescending(matches);
+        if (matches.Count > limit)
+        {
+            matches.RemoveRange(limit, matches.Count - limit);
+        }
+
+        return matches;
+    }
+
+    /// <summary>
+    /// Returns every match at or above <paramref name="scoreCutoff"/>, in the original choice order.
+    /// </summary>
+    public static IReadOnlyList<ExtractResult<string>> ExtractAll(
+        string query,
+        IEnumerable<string> choices,
+        Scorer? scorer = null,
+        double scoreCutoff = 0.0) =>
+        ExtractAll(query, choices, IdentitySelector, scorer, scoreCutoff);
+
+    /// <inheritdoc cref="ExtractAll(string, IEnumerable{string}, Scorer, double)"/>
+    public static IReadOnlyList<ExtractResult<T>> ExtractAll<T>(
+        string query,
+        IEnumerable<T> choices,
+        Func<T, string> selector,
+        Scorer? scorer = null,
+        double scoreCutoff = 0.0) =>
+        Collect(query, choices, selector, scorer, scoreCutoff);
+
+    /// <summary>
+    /// Returns every match at or above <paramref name="scoreCutoff"/>, sorted by descending score.
+    /// Equal scores keep the original choice order.
+    /// </summary>
+    public static IReadOnlyList<ExtractResult<string>> ExtractSorted(
+        string query,
+        IEnumerable<string> choices,
+        Scorer? scorer = null,
+        double scoreCutoff = 0.0) =>
+        ExtractSorted(query, choices, IdentitySelector, scorer, scoreCutoff);
+
+    /// <inheritdoc cref="ExtractSorted(string, IEnumerable{string}, Scorer, double)"/>
+    public static IReadOnlyList<ExtractResult<T>> ExtractSorted<T>(
+        string query,
+        IEnumerable<T> choices,
+        Func<T, string> selector,
+        Scorer? scorer = null,
+        double scoreCutoff = 0.0)
+    {
+        List<ExtractResult<T>> matches = Collect(query, choices, selector, scorer, scoreCutoff);
+        SortByScoreDescending(matches);
+        return matches;
+    }
+
+    private static List<ExtractResult<T>> Collect<T>(
+        string query,
+        IEnumerable<T> choices,
+        Func<T, string> selector,
+        Scorer? scorer,
+        double scoreCutoff)
+    {
+        Validate(query, choices, selector, scoreCutoff);
+        Scorer effectiveScorer = scorer ?? DefaultScorer;
+
+        List<ExtractResult<T>> matches = [];
+        int index = 0;
+        foreach (T choice in choices)
+        {
+            string text = SelectText(choice, selector, index);
+            double score = effectiveScorer(query, text, scoreCutoff);
+            if (score >= scoreCutoff)
+            {
+                matches.Add(new ExtractResult<T>(choice, score, index));
+            }
+
+            index++;
+        }
+
+        return matches;
+    }
+
+    private static void SortByScoreDescending<T>(List<ExtractResult<T>> matches) =>
+        matches.Sort(static (left, right) =>
+        {
+            int byScore = right.Score.CompareTo(left.Score);
+            return byScore != 0 ? byScore : left.Index.CompareTo(right.Index);
+        });
+
+    private static void Validate<T>(
+        string query,
+        IEnumerable<T> choices,
+        Func<T, string> selector,
+        double scoreCutoff)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        ArgumentNullException.ThrowIfNull(choices);
+        ArgumentNullException.ThrowIfNull(selector);
+        if (scoreCutoff is < 0.0 or > 100.0 || double.IsNaN(scoreCutoff))
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(scoreCutoff), scoreCutoff, "scoreCutoff must be between 0 and 100.");
+        }
+    }
+
+    private static string SelectText<T>(T choice, Func<T, string> selector, int index)
+    {
+        if (choice is null)
+        {
+            throw new ArgumentException($"choices must not contain null elements (index {index}).", "choices");
+        }
+
+        return selector(choice)
+            ?? throw new InvalidOperationException($"The selector returned null for the choice at index {index}.");
+    }
+
+    private static string IdentitySelector(string choice) => choice;
+}
