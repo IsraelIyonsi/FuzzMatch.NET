@@ -5,6 +5,8 @@ namespace FuzzMatch.Internal;
 internal static class DefaultProcessor
 {
     private const char Separator = ' ';
+    private const char LatinCapitalIWithDotAbove = 'İ';
+    private const char LatinSmallI = 'i';
 
     internal static string Process(string input)
     {
@@ -33,7 +35,7 @@ internal static class DefaultProcessor
                 char c = input[i];
                 if (IsAlphanumeric(c))
                 {
-                    if (char.ToLowerInvariant(c) != c)
+                    if (ToLower(c) != c)
                     {
                         unchanged = false;
                         break;
@@ -58,10 +60,13 @@ internal static class DefaultProcessor
             for (int i = 0; i < destination.Length; i++)
             {
                 char c = source[offset + i];
-                destination[i] = IsAlphanumeric(c) ? char.ToLowerInvariant(c) : Separator;
+                destination[i] = IsAlphanumeric(c) ? ToLower(c) : Separator;
             }
         });
     }
+
+    private static char ToLower(char c) =>
+        c == LatinCapitalIWithDotAbove ? LatinSmallI : char.ToLowerInvariant(c);
 
     internal static bool IsAlphanumeric(char c)
     {

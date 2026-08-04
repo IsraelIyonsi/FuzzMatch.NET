@@ -80,7 +80,7 @@ By default every `Fuzz` scorer preprocesses both inputs with `Process.Default`:
 
 1. every character that is not a Unicode letter or number (categories Lu, Ll, Lt, Lm, Lo, Nd, Nl, No) becomes a space, including underscores and punctuation,
 2. spaces are trimmed from both ends (interior runs are preserved, not collapsed),
-3. the result is lowercased with the invariant culture.
+3. the result is lowercased with the invariant culture (with U+0130 mapping to plain `i`, matching rapidfuzz).
 
 ```csharp
 Process.Default("Hello,   World_1!  "); // "hello    world 1"
@@ -89,7 +89,7 @@ Fuzz.Ratio("Hello!", "hello", FuzzOptions.Raw); // below 100, compared as-is
 Fuzz.Ratio("a", "A", new FuzzOptions { Processor = s => s.ToUpperInvariant() }); // 100
 ```
 
-Note for rapidfuzz 3.x users: rapidfuzz made preprocessing opt-in (`processor=utils.default_process`); FuzzMatch applies it by default and makes it opt-out via `FuzzOptions.Raw`, which matches fuzzywuzzy and FuzzySharp behavior. With preprocessing aligned, scores match rapidfuzz.
+Note for rapidfuzz 3.x users: rapidfuzz made preprocessing opt-in; FuzzMatch applies it by default and makes it opt-out via `FuzzOptions.Raw`. See "Divergences from rapidfuzz" below for the canonical list of everything that intentionally differs.
 
 ## Distance metrics
 
@@ -116,24 +116,42 @@ Integer `scoreCutoff` values cap the distance: when the real distance exceeds th
 
 ## Performance
 
-Measured on this repository's test suite (release build, .NET 8, x64):
+Measured with this repository's test suite and perf harness (release build, .NET 8, x64). Expect about 4.5 million `Fuzz.Ratio` comparisons per second on a modern desktop x64 and about 2 million on a mid-range laptop; the asserted CI floors are far lower so slow runners stay green.
 
 - `Fuzz.Ratio` on a mixed corpus of short real-world pairs: about 4.5 million comparisons per second, with zero bytes allocated on the hot path (asserted in the suite with `GC.GetAllocatedBytesForCurrentThread`).
 - `Fuzz.WRatio` on the same corpus: about 630 thousand comparisons per second.
 - `Distance.Levenshtein` on two random 1,000-char strings: about 165 microseconds; a `scoreCutoff` of 5 abandons the same pair in a few columns.
 
-The kernels are the bit-parallel algorithms that power rapidfuzz: Hyyroe's variant of Myers' algorithm for Levenshtein and the Allison-Dix bit-vector for LCS/Indel, single 64-bit word for patterns up to 64 UTF-16 code units and the multi-word block form beyond, with common prefix/suffix trimming first. Correctness of the bit-vector code is cross-checked against a naive O(n*m) dynamic-programming reference on thousands of random pairs spanning the word boundaries, and all scorers are verified against vectors generated from rapidfuzz 3.14.
+The kernels are the bit-parallel algorithms that power rapidfuzz: Hyyrö's variant of Myers' algorithm for Levenshtein and the Allison-Dix bit-vector for LCS/Indel, single 64-bit word for patterns up to 64 UTF-16 code units and the multi-word block form beyond, with common prefix/suffix trimming first. Correctness of the bit-vector code is cross-checked against a naive O(n*m) dynamic-programming reference on thousands of random pairs spanning the word boundaries, and all scorers are verified against vectors generated from rapidfuzz 3.14.
 
 ## Honest notes
 
-- Strings are compared as UTF-16 code units, ordinally. A character outside the Basic Multilingual Plane counts as two units, and no Unicode normalization is applied. For identical inputs this matches Python's code-point results on the BMP; astral characters (emoji and rare scripts) can score slightly differently than rapidfuzz.
-- Preprocessing lowercases with the invariant culture, per code unit. Locale-specific casing (the Turkish dotted I, for example) is deliberately not applied, and a handful of code points that Python lowercases by expansion (such as U+0130) map differently.
+- Preprocessing lowercases with the invariant culture, per code unit, with one deliberate exception: U+0130 (Latin capital I with dot above) maps to plain `i`, matching rapidfuzz. Locale-specific casing rules (such as Turkish `I` to dotless `ı`) are not applied.
 - `Fuzz.Ratio` and the distance kernels do not allocate for patterns up to 64 code units; the token scorers allocate for tokenization, and patterns longer than 64 code units use pooled buffers.
-- `PartialRatio` evaluates every alignment for needles of any length, so it always finds the optimal window. rapidfuzz approximates via matching blocks for needles longer than 64; in rare cases FuzzMatch can therefore return a slightly higher (more accurate) score there.
-- `Distance.Hamming` requires equal lengths and throws otherwise, where rapidfuzz pads by default.
-- Empty-string semantics are pinned to rapidfuzz: `Ratio("", "") == 100`, `Ratio("a", "") == 0`, `WRatio("", "") == 0`, `QRatio("", "") == 0`, `TokenSetRatio("", "") == 0`.
+- Raw-mode tokenization uses rapidfuzz's whitespace table, which is narrower than `char.IsWhiteSpace`: U+0085 and U+00A0 do not split tokens, U+001C..U+001F do. With default preprocessing this is invisible, because every non-alphanumeric character becomes a regular space first.
+- Empty-string semantics are pinned to rapidfuzz: `Ratio("", "") == 100`, `PartialRatio("", "") == 100`, `WRatio("", "") == 0`, `QRatio("", "") == 0`, `TokenSetRatio("", "") == 0`, and any one-sided empty comparison scores 0 (`Ratio("a", "") == 0`).
 
-Name screening against sanctions and watch lists is this exact problem wrapped in list management: if that is what brought you here, [Sanctions.Net](https://github.com/IsraelIyonsi/Sanctions.NET) does the list handling and uses the same style of name matching.
+## Name matching honesty
+
+Fuzzy scores rank candidates well; they do not decide identity. Before wiring scores into a merge pipeline, know the failure modes:
+
+- `TokenSetRatio`'s subset rule scores superset strangers 95 to 100 right alongside true word swaps: `"Chidi Okonkwo"` vs `"Chidi Okonkwo Ltd"` and vs `"Okonkwo Chidi"` both land at 95+ under `WRatio`.
+- Repeated-token names false-merge above any sane threshold: `"Mohammed Mohammed"` matches `"Mohammed Bello"` at 95 because the shared token dominates.
+- Initials rarely win: `"C. Okonkwo"` will not beat a full-name candidate for top-1 under `WRatio`, so initial-heavy records need their own handling.
+
+Practical guidance: treat `WRatio >= 95` as auto-merge only with a guard against the repeated-token and subset cases (for example, require comparable token counts or a second scorer's agreement), route 85 to 95 to human review, and keep everything below as search suggestions. Name screening against sanctions and watch lists is this exact problem wrapped in list management: if that is what brought you here, [Sanctions.Net](https://github.com/IsraelIyonsi/Sanctions.NET) does the list handling and uses the same style of name matching.
+
+## Divergences from rapidfuzz
+
+This is the canonical list; anything not listed here is intended to match rapidfuzz exactly (and is tested against it).
+
+- **Preprocessing is on by default.** rapidfuzz 3.x made it opt-in (`processor=utils.default_process`); FuzzMatch applies it by default and makes it opt-out via `FuzzOptions.Raw`, matching fuzzywuzzy and FuzzySharp. With preprocessing aligned, scores match.
+- **Threshold-equal scores are always kept.** A score exactly equal to `scoreCutoff` is returned, never dropped: the final cutoff comparison happens once, on the same 0..100 value the scorer returns. Compiled rapidfuzz sometimes drops threshold-equal matches due to float rounding in its internal 0..1 conversions. This divergence is deliberate and always in the caller's favor.
+- **`scoreCutoff` outside 0..100 throws** (`ArgumentOutOfRangeException`); rapidfuzz accepts out-of-range cutoffs silently.
+- **`PartialRatio` is exhaustive for needles longer than 64 code units**, so it always finds the optimal window; rapidfuzz approximates via matching blocks there and can return a slightly lower score.
+- **`Distance.Hamming` throws on length mismatch** instead of padding the shorter string.
+- **`JaroWinkler` restricts `prefixWeight` to 0..0.25** (Winkler's defined range) and throws outside it; rapidfuzz accepts larger weights, which can saturate the similarity at 1.
+- **Strings are compared as UTF-16 code units, ordinally.** A character outside the Basic Multilingual Plane counts as two units and no Unicode normalization is applied. BMP text matches rapidfuzz exactly; astral input (emoji, rare scripts) is scored consistently but the numbers can differ from rapidfuzz's code-point results by tens of points, because every astral character weighs double.
 
 ## Roadmap
 

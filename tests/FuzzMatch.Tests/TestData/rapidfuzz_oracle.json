@@ -352,18 +352,18 @@
    "qRatio": 85.71428571428572
   },
   {
-   "s1": "CashTrack Ltd",
-   "s2": "Cash Track Limited",
-   "ratio": 83.87096774193549,
-   "partialRatio": 88.0,
-   "tokenSortRatio": 58.06451612903225,
-   "tokenSetRatio": 58.064516129032256,
-   "tokenRatio": 58.064516129032256,
-   "partialTokenSortRatio": 64.0,
-   "partialTokenSetRatio": 64.0,
-   "partialTokenRatio": 64.0,
-   "wRatio": 83.87096774193549,
-   "qRatio": 83.87096774193549
+   "s1": "Northwind Traders Ltd",
+   "s2": "North Wind Traders Limited",
+   "ratio": 89.36170212765957,
+   "partialRatio": 92.6829268292683,
+   "tokenSortRatio": 72.34042553191489,
+   "tokenSetRatio": 89.36170212765957,
+   "tokenRatio": 89.36170212765957,
+   "partialTokenSortRatio": 80.95238095238095,
+   "partialTokenSetRatio": 100.0,
+   "partialTokenRatio": 100.0,
+   "wRatio": 89.36170212765957,
+   "qRatio": 89.36170212765957
   },
   {
    "s1": "Chidi Okonkwo",
@@ -4008,18 +4008,18 @@
    "qRatio": 85.71428571428572
   },
   {
-   "s1": "CashTrack Ltd",
-   "s2": "Cash Track Limited",
-   "ratio": 83.87096774193549,
-   "partialRatio": 88.0,
-   "tokenSortRatio": 58.06451612903225,
-   "tokenSetRatio": 58.064516129032256,
-   "tokenRatio": 58.064516129032256,
-   "partialTokenSortRatio": 64.0,
-   "partialTokenSetRatio": 64.0,
-   "partialTokenRatio": 64.0,
-   "wRatio": 83.87096774193549,
-   "qRatio": 83.87096774193549
+   "s1": "Northwind Traders Ltd",
+   "s2": "North Wind Traders Limited",
+   "ratio": 85.1063829787234,
+   "partialRatio": 87.8048780487805,
+   "tokenSortRatio": 72.34042553191489,
+   "tokenSetRatio": 85.1063829787234,
+   "tokenRatio": 85.1063829787234,
+   "partialTokenSortRatio": 80.95238095238095,
+   "partialTokenSetRatio": 100.0,
+   "partialTokenRatio": 100.0,
+   "wRatio": 85.1063829787234,
+   "qRatio": 85.1063829787234
   },
   {
    "s1": "Chidi Okonkwo",
@@ -7713,19 +7713,19 @@
    "lcsNormSim": 0.8181818181818181
   },
   {
-   "s1": "CashTrack Ltd",
-   "s2": "Cash Track Limited",
-   "lev": 5,
-   "levNormSim": 0.7222222222222222,
-   "indel": 5,
-   "indelNormSim": 0.8387096774193549,
-   "jaroSim": 0.8304843304843305,
-   "jaroDist": 0.16951566951566954,
-   "jwSim": 0.8982905982905983,
-   "jwSimPw02": 0.9660968660968661,
-   "lcsSim": 13,
-   "lcsDist": 5,
-   "lcsNormSim": 0.7222222222222222
+   "s1": "Northwind Traders Ltd",
+   "s2": "North Wind Traders Limited",
+   "lev": 6,
+   "levNormSim": 0.7692307692307692,
+   "indel": 7,
+   "indelNormSim": 0.851063829787234,
+   "jaroSim": 0.8072039072039073,
+   "jaroDist": 0.19279609279609267,
+   "jwSim": 0.8843223443223445,
+   "jwSimPw02": 0.9614407814407815,
+   "lcsSim": 20,
+   "lcsDist": 6,
+   "lcsNormSim": 0.7692307692307692
   },
   {
    "s1": "Chidi Okonkwo",
@@ -13063,74 +13063,74 @@
    "expected": 0.0
   },
   {
-   "s1": "CashTrack Ltd",
-   "s2": "Cash Track Limited",
+   "s1": "Northwind Traders Ltd",
+   "s2": "North Wind Traders Limited",
    "fn": "ratio",
    "cutoff": 66.7,
-   "expected": 83.87096774193549
+   "expected": 89.36170212765957
   },
   {
-   "s1": "CashTrack Ltd",
-   "s2": "Cash Track Limited",
+   "s1": "Northwind Traders Ltd",
+   "s2": "North Wind Traders Limited",
    "fn": "partialRatio",
    "cutoff": 66.7,
-   "expected": 88.0
+   "expected": 92.6829268292683
   },
   {
-   "s1": "CashTrack Ltd",
-   "s2": "Cash Track Limited",
+   "s1": "Northwind Traders Ltd",
+   "s2": "North Wind Traders Limited",
    "fn": "tokenSortRatio",
    "cutoff": 66.7,
-   "expected": 0.0
+   "expected": 72.34042553191489
   },
   {
-   "s1": "CashTrack Ltd",
-   "s2": "Cash Track Limited",
+   "s1": "Northwind Traders Ltd",
+   "s2": "North Wind Traders Limited",
    "fn": "tokenSetRatio",
    "cutoff": 66.7,
-   "expected": 0.0
+   "expected": 89.36170212765957
   },
   {
-   "s1": "CashTrack Ltd",
-   "s2": "Cash Track Limited",
+   "s1": "Northwind Traders Ltd",
+   "s2": "North Wind Traders Limited",
    "fn": "tokenRatio",
    "cutoff": 66.7,
-   "expected": 0.0
+   "expected": 89.36170212765957
   },
   {
-   "s1": "CashTrack Ltd",
-   "s2": "Cash Track Limited",
+   "s1": "Northwind Traders Ltd",
+   "s2": "North Wind Traders Limited",
    "fn": "partialTokenSortRatio",
    "cutoff": 66.7,
-   "expected": 0.0
+   "expected": 80.95238095238095
   },
   {
-   "s1": "CashTrack Ltd",
-   "s2": "Cash Track Limited",
+   "s1": "Northwind Traders Ltd",
+   "s2": "North Wind Traders Limited",
    "fn": "partialTokenSetRatio",
    "cutoff": 66.7,
-   "expected": 0.0
+   "expected": 100.0
   },
   {
-   "s1": "CashTrack Ltd",
-   "s2": "Cash Track Limited",
+   "s1": "Northwind Traders Ltd",
+   "s2": "North Wind Traders Limited",
    "fn": "partialTokenRatio",
    "cutoff": 66.7,
-   "expected": 0.0
+   "expected": 100.0
   },
   {
-   "s1": "CashTrack Ltd",
-   "s2": "Cash Track Limited",
+   "s1": "Northwind Traders Ltd",
+   "s2": "North Wind Traders Limited",
    "fn": "wRatio",
    "cutoff": 66.7,
-   "expected": 83.87096774193549
+   "expected": 89.36170212765957
   },
   {
-   "s1": "CashTrack Ltd",
-   "s2": "Cash Track Limited",
+   "s1": "Northwind Traders Ltd",
+   "s2": "North Wind Traders Limited",
    "fn": "qRatio",
    "cutoff": 66.7,
-   "expected": 83.87096774193549
+   "expected": 89.36170212765957
   },
   {
    "s1": "Chidi Okonkwo",
@@ -18665,18 +18665,18 @@
    "lcsSim": 9
   },
   {
-   "s1": "CashTrack Ltd",
-   "s2": "Cash Track Limited",
+   "s1": "Northwind Traders Ltd",
+   "s2": "North Wind Traders Limited",
    "intCutoff": 5,
    "normCutoff": 0.99,
-   "lev": 5,
+   "lev": 6,
    "levNormSim": 0.0,
-   "indel": 5,
+   "indel": 6,
    "indelNormSim": 0.0,
    "jaroSim": 0.0,
    "jwSim": 0.0,
-   "lcsDist": 5,
-   "lcsSim": 13
+   "lcsDist": 6,
+   "lcsSim": 20
   },
   {
    "s1": "Chidi Okonkwo",

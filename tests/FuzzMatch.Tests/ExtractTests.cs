@@ -194,6 +194,40 @@ public sealed class ExtractTests
     }
 
     [Fact]
+    public void Extract_heap_matches_full_sort_on_random_corpora_including_ties()
+    {
+        var random = new Random(90210);
+        string[] vocabulary = ["alpha", "beta", "gamma", "delta", "twin", "twin twin", "other"];
+        for (int trial = 0; trial < 60; trial++)
+        {
+            int count = random.Next(0, 60);
+            var choices = new List<string>(count);
+            for (int i = 0; i < count; i++)
+            {
+                choices.Add(vocabulary[random.Next(vocabulary.Length)] + (random.Next(3) == 0 ? " x" : ""));
+            }
+
+            string query = vocabulary[random.Next(vocabulary.Length)];
+            int limit = random.Next(1, 8);
+            double cutoff = random.Next(0, 4) == 0 ? random.Next(0, 101) : 0.0;
+
+            IReadOnlyList<ExtractResult<string>> viaLimit = Process.Extract(
+                query, choices, limit: limit, scoreCutoff: cutoff);
+            IReadOnlyList<ExtractResult<string>> viaFullSort = Process.ExtractSorted(
+                query, choices, scoreCutoff: cutoff);
+
+            var expected = viaFullSort.Take(limit).ToList();
+            Assert.Equal(expected.Count, viaLimit.Count);
+            for (int i = 0; i < expected.Count; i++)
+            {
+                Assert.Equal(expected[i].Score, viaLimit[i].Score);
+                Assert.Equal(expected[i].Index, viaLimit[i].Index);
+                Assert.Equal(expected[i].Choice, viaLimit[i].Choice);
+            }
+        }
+    }
+
+    [Fact]
     public void ExtractOne_cutoff_keeps_equal_scores()
     {
         ExtractResult<string>? result = Process.ExtractOne("abcd", ["abce"], scorer: Fuzz.Ratio, scoreCutoff: 75.0);

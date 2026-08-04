@@ -93,8 +93,24 @@ public sealed class ReadmeSamplesTests
     {
         Assert.Equal(100.0, Fuzz.Ratio("", ""));
         Assert.Equal(0.0, Fuzz.Ratio("a", ""));
+        Assert.Equal(100.0, Fuzz.PartialRatio("", ""));
+        Assert.Equal(0.0, Fuzz.PartialRatio("a", ""));
+        Assert.Equal(0.0, Fuzz.PartialRatio("", "a"));
         Assert.Equal(0.0, Fuzz.WRatio("", ""));
         Assert.Equal(0.0, Fuzz.QRatio("", ""));
         Assert.Equal(0.0, Fuzz.TokenSetRatio("", ""));
+    }
+
+    [Fact]
+    public void Name_matching_honesty_claims()
+    {
+        Assert.True(Fuzz.WRatio("Chidi Okonkwo", "Chidi Okonkwo Ltd") >= 95.0);
+        Assert.True(Fuzz.WRatio("Chidi Okonkwo", "Okonkwo Chidi") >= 95.0);
+        Assert.Equal(95.0, Fuzz.WRatio("Mohammed Mohammed", "Mohammed Bello"));
+
+        string[] candidates = ["Chidi Okonkwo", "Chidi Okonkwo Ltd", "C. Okonkwo"];
+        var top = Process.ExtractOne("Chidi Okonkwo", candidates);
+        Assert.NotNull(top);
+        Assert.NotEqual("C. Okonkwo", top.Choice);
     }
 }

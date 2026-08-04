@@ -46,6 +46,27 @@ internal static class IndelKernel
         return similarity >= scoreCutoff ? similarity : 0.0;
     }
 
+    internal static double Score100(ReadOnlySpan<char> s1, ReadOnlySpan<char> s2, double scoreCutoff100)
+    {
+        const double MaxScore = 100.0;
+        int maximum = s1.Length + s2.Length;
+        if (maximum == 0)
+        {
+            return MaxScore >= scoreCutoff100 ? MaxScore : 0.0;
+        }
+
+        int minLcs = MinimumLcsForCutoff(maximum, scoreCutoff100 / MaxScore);
+        int lcs = LcsKernel.Similarity(s1, s2, minLcs);
+        if (lcs == LcsKernel.Unreachable)
+        {
+            return 0.0;
+        }
+
+        int distance = maximum - 2 * lcs;
+        double score = (1.0 - (double)distance / maximum) * MaxScore;
+        return score >= scoreCutoff100 ? score : 0.0;
+    }
+
     internal static int MinimumLcsForCutoff(int lengthSum, double scoreCutoff)
     {
         if (scoreCutoff <= 0)

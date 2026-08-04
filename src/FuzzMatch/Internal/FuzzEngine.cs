@@ -10,8 +10,15 @@ internal static class FuzzEngine
     private const double PartialScaleLengthBoundary = 8.0;
     private const char TokenSeparator = ' ';
 
+    // Internal threaded cutoffs are derived by dividing by the scale factors, so they can
+    // exceed 100 by design: they only ever FILTER candidate sub-scores to 0, never alter a
+    // value, and any sub-score they filter could not have won the final max. The slack keeps
+    // that invariant exact under floating-point rounding: a sub-score sitting bit-equal on a
+    // derived boundary must survive to the final gate, which compares on the 0-100 scale.
+    private const double InternalCutoffSlack = 1e-9;
+
     internal static double Ratio(string s1, string s2, double scoreCutoff) =>
-        IndelKernel.NormalizedSimilarity(s1, s2, scoreCutoff / MaxScore) * MaxScore;
+        IndelKernel.Score100(s1, s2, scoreCutoff);
 
     internal static double QRatio(string s1, string s2, double scoreCutoff) =>
         s1.Length == 0 || s2.Length == 0 ? 0.0 : Ratio(s1, s2, scoreCutoff);
@@ -131,7 +138,7 @@ internal static class FuzzEngine
             return result;
         }
 
-        double diffCutoff = Math.Max(scoreCutoff, result);
+        double diffCutoff = Math.Max(0.0, Math.Max(scoreCutoff, result) - InternalCutoffSlack);
         onlyInA.Sort(StringComparer.Ordinal);
         onlyInB.Sort(StringComparer.Ordinal);
         double diffScore = PartialRatio(
@@ -153,16 +160,16 @@ internal static class FuzzEngine
         double endRatio = Ratio(s1, s2, scoreCutoff);
         if (lengthRatio < TokenBranchLengthRatio)
         {
-            double tokenCutoff = Math.Max(scoreCutoff, endRatio) / UnbaseScale;
+            double tokenCutoff = Threaded(Math.Max(scoreCutoff, endRatio) / UnbaseScale);
             double tokenResult = Math.Max(endRatio, TokenRatio(s1, s2, tokenCutoff) * UnbaseScale);
             return tokenResult >= scoreCutoff ? tokenResult : 0.0;
         }
 
         double partialScale = lengthRatio <= PartialScaleLengthBoundary ? PartialScaleNear : PartialScaleFar;
-        double runningCutoff = Math.Max(scoreCutoff, endRatio) / partialScale;
+        double runningCutoff = Threaded(Math.Max(scoreCutoff, endRatio) / partialScale);
         endRatio = Math.Max(endRatio, PartialRatio(s1, s2, runningCutoff) * partialScale);
 
-        runningCutoff = Math.Max(runningCutoff, endRatio) / UnbaseScale;
+        runningCutoff = Threaded(Math.Max(runningCutoff, endRatio) / UnbaseScale);
         double result = Math.Max(endRatio, PartialTokenRatio(s1, s2, runningCutoff) * UnbaseScale * partialScale);
         return result >= scoreCutoff ? result : 0.0;
     }
@@ -174,8 +181,49 @@ internal static class FuzzEngine
         return string.Join(TokenSeparator, tokens);
     }
 
-    private static string[] SplitTokens(string s) =>
-        s.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+    private static double Threaded(double internalCutoff) =>
+        Math.Max(0.0, internalCutoff - InternalCutoffSlack);
+
+    private static string[] SplitTokens(string s)
+    {
+        List<string>? tokens = null;
+        int start = -1;
+        for (int i = 0; i < s.Length; i++)
+        {
+            if (IsTokenSeparator(s[i]))
+            {
+                if (start >= 0)
+                {
+                    (tokens ??= []).Add(s[start..i]);
+                    start = -1;
+                }
+            }
+            else if (start < 0)
+            {
+                start = i;
+            }
+        }
+
+        if (start >= 0)
+        {
+            (tokens ??= []).Add(s[start..]);
+        }
+
+        return tokens is null ? [] : [.. tokens];
+    }
+
+    // rapidfuzz's whitespace table for tokenization. Deliberately narrower than
+    // char.IsWhiteSpace: U+0085 and U+00A0 are not separators, U+001C..U+001F are.
+    private static bool IsTokenSeparator(char c) => c switch
+    {
+        >= '\u0009' and <= '\u000D' => true,
+        >= '\u001C' and <= '\u001F' => true,
+        '\u0020' => true,
+        '\u1680' => true,
+        >= '\u2000' and <= '\u200A' => true,
+        '\u2028' or '\u2029' or '\u202F' or '\u205F' or '\u3000' => true,
+        _ => false,
+    };
 
     private static List<string> Difference(HashSet<string> from, HashSet<string> other)
     {

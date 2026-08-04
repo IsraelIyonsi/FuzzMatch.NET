@@ -40,6 +40,22 @@ public sealed class ProcessDefaultTests
         Assert.Equal("a b c", Process.Default("a_b_c"));
 
     [Fact]
+    public void Turkish_dotted_capital_I_lowercases_to_plain_i_like_rapidfuzz()
+    {
+        Assert.Equal("i", Process.Default("İ"));
+        Assert.Equal("ibrahim", Process.Default("İBRAHİM"));
+        Assert.Equal("istanbul izmir", Process.Default("İstanbul İzmir"));
+    }
+
+    [Fact]
+    public void Turkish_dotted_capital_I_scores_as_plain_i()
+    {
+        Assert.Equal(100.0, Fuzz.Ratio("İbrahim", "ibrahim"));
+        Assert.Equal(100.0, Fuzz.Ratio("İBRAHİM", "ibrahim"));
+        Assert.Equal(100.0, Fuzz.WRatio("İbrahim Musa", "ibrahim musa"));
+    }
+
+    [Fact]
     public void Null_input_throws() =>
         Assert.Throws<ArgumentNullException>(static () => Process.Default(null!));
 }

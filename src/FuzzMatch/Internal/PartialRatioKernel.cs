@@ -7,6 +7,11 @@ internal static class PartialRatioKernel
     private const double PerfectScore = 100.0;
     private const double PerfectFraction = 1.0;
 
+    // The window scan works on the 0..1 scale while the final gate compares on the 0..100
+    // scale, so the internal cutoff is slackened: it must stay conservative (never drop a
+    // window whose scaled score would pass the final gate), and the final gate is exact.
+    private const double NormalizedCutoffSlack = 1e-9;
+
     internal static double Score(string s1, string s2, double scoreCutoff)
     {
         if (s1.Length == 0 && s2.Length == 0)
@@ -22,16 +27,19 @@ internal static class PartialRatioKernel
             longer = s1;
         }
 
-        double best = BestAlignment(shorter, longer, scoreCutoff / PerfectScore);
+        double best = BestAlignment(shorter, longer, Normalized(scoreCutoff));
         if (best != PerfectScore && s1.Length == s2.Length)
         {
             double swappedCutoff = Math.Max(scoreCutoff, best);
-            double swapped = BestAlignment(longer, shorter, swappedCutoff / PerfectScore);
+            double swapped = BestAlignment(longer, shorter, Normalized(swappedCutoff));
             best = Math.Max(best, swapped);
         }
 
         return best >= scoreCutoff ? best : 0.0;
     }
+
+    private static double Normalized(double scoreCutoff) =>
+        Math.Max(0.0, scoreCutoff / PerfectScore - NormalizedCutoffSlack);
 
     private static double BestAlignment(string needle, string haystack, double normalizedCutoff)
     {

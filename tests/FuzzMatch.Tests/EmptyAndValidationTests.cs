@@ -110,12 +110,22 @@ public sealed class EmptyAndValidationTests
 
     [Theory]
     [InlineData(-0.1)]
+    [InlineData(0.26)]
+    [InlineData(0.5)]
     [InlineData(1.1)]
-    public void JaroWinkler_prefix_weight_outside_0_to_1_throws(double prefixWeight)
+    [InlineData(double.NaN)]
+    public void JaroWinkler_prefix_weight_outside_0_to_025_throws(double prefixWeight)
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => Distance.JaroWinkler("a", "b", prefixWeight));
         Assert.Throws<ArgumentOutOfRangeException>(() => Distance.JaroWinklerNormalizedSimilarity("a", "b", prefixWeight));
     }
+
+    [Theory]
+    [InlineData(0.0)]
+    [InlineData(0.1)]
+    [InlineData(0.25)]
+    public void JaroWinkler_prefix_weight_within_0_to_025_is_accepted(double prefixWeight) =>
+        Assert.InRange(Distance.JaroWinklerNormalizedSimilarity("MARTHA", "MARHTA", prefixWeight), 0.0, 1.0);
 
     [Fact]
     public void Custom_processor_is_applied()

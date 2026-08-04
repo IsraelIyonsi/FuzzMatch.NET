@@ -96,14 +96,39 @@ public static class Process
             throw new ArgumentOutOfRangeException(nameof(limit), limit, "limit must be at least 1.");
         }
 
-        List<ExtractResult<T>> matches = Collect(query, choices, selector, scorer, scoreCutoff);
-        SortByScoreDescending(matches);
-        if (matches.Count > limit)
+        Validate(query, choices, selector, scoreCutoff);
+        Scorer effectiveScorer = scorer ?? DefaultScorer;
+
+        var heap = new List<ExtractResult<T>>(limit);
+        double runningCutoff = scoreCutoff;
+        int index = 0;
+        foreach (T choice in choices)
         {
-            matches.RemoveRange(limit, matches.Count - limit);
+            string text = SelectText(choice, selector, index);
+            double score = effectiveScorer(query, text, runningCutoff);
+            if (score >= runningCutoff)
+            {
+                var candidate = new ExtractResult<T>(choice, score, index);
+                if (heap.Count < limit)
+                {
+                    HeapPush(heap, candidate);
+                    if (heap.Count == limit)
+                    {
+                        runningCutoff = Math.Max(scoreCutoff, heap[0].Score);
+                    }
+                }
+                else if (Outranks(candidate, heap[0]))
+                {
+                    HeapReplaceRoot(heap, candidate);
+                    runningCutoff = Math.Max(scoreCutoff, heap[0].Score);
+                }
+            }
+
+            index++;
         }
 
-        return matches;
+        SortByScoreDescending(heap);
+        return heap;
     }
 
     /// <summary>
@@ -174,6 +199,55 @@ public static class Process
         }
 
         return matches;
+    }
+
+    private static bool Outranks<T>(ExtractResult<T> left, ExtractResult<T> right) =>
+        left.Score > right.Score || (left.Score == right.Score && left.Index < right.Index);
+
+    private static void HeapPush<T>(List<ExtractResult<T>> heap, ExtractResult<T> item)
+    {
+        heap.Add(item);
+        int child = heap.Count - 1;
+        while (child > 0)
+        {
+            int parent = (child - 1) / 2;
+            if (!Outranks(heap[parent], heap[child]))
+            {
+                break;
+            }
+
+            (heap[parent], heap[child]) = (heap[child], heap[parent]);
+            child = parent;
+        }
+    }
+
+    private static void HeapReplaceRoot<T>(List<ExtractResult<T>> heap, ExtractResult<T> item)
+    {
+        heap[0] = item;
+        int parent = 0;
+        while (true)
+        {
+            int worst = parent;
+            int left = 2 * parent + 1;
+            int right = left + 1;
+            if (left < heap.Count && Outranks(heap[worst], heap[left]))
+            {
+                worst = left;
+            }
+
+            if (right < heap.Count && Outranks(heap[worst], heap[right]))
+            {
+                worst = right;
+            }
+
+            if (worst == parent)
+            {
+                return;
+            }
+
+            (heap[parent], heap[worst]) = (heap[worst], heap[parent]);
+            parent = worst;
+        }
     }
 
     private static void SortByScoreDescending<T>(List<ExtractResult<T>> matches) =>

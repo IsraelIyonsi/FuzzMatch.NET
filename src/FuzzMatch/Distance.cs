@@ -15,6 +15,7 @@ public static class Distance
     private const double NoNormalizedCutoff = 0.0;
     private const double NoDistanceCutoff = 1.0;
     private const double DefaultJaroWinklerPrefixWeight = 0.1;
+    private const double MaxJaroWinklerPrefixWeight = 0.25;
     private const double CutoffSafetyEpsilon = 1e-9;
     private const double PerfectSimilarity = 1.0;
 
@@ -95,6 +96,8 @@ public static class Distance
     /// <summary>
     /// Jaro-Winkler distance as <c>1 - similarity</c>, in the range 0..1. The cutoff is a
     /// maximum distance; results above it are returned as 1.
+    /// <paramref name="prefixWeight"/> must be between 0 and 0.25 (Winkler's defined range;
+    /// anything larger can push the similarity past 1).
     /// </summary>
     public static double JaroWinkler(
         string s1,
@@ -113,7 +116,7 @@ public static class Distance
     /// <summary>
     /// Jaro-Winkler similarity in the range 0..1: the Jaro similarity boosted for a shared
     /// prefix of up to four characters, weighted by <paramref name="prefixWeight"/>
-    /// (0.1 by default, the standard value).
+    /// (0.1 by default, the standard value; must be between 0 and 0.25, Winkler's defined range).
     /// </summary>
     public static double JaroWinklerNormalizedSimilarity(
         string s1,
@@ -301,10 +304,10 @@ public static class Distance
 
     private static void ValidatePrefixWeight(double prefixWeight)
     {
-        if (prefixWeight is < 0.0 or > 1.0 || double.IsNaN(prefixWeight))
+        if (prefixWeight is < 0.0 or > MaxJaroWinklerPrefixWeight || double.IsNaN(prefixWeight))
         {
             throw new ArgumentOutOfRangeException(
-                nameof(prefixWeight), prefixWeight, "prefixWeight must be between 0 and 1.");
+                nameof(prefixWeight), prefixWeight, "prefixWeight must be between 0 and 0.25.");
         }
     }
 
