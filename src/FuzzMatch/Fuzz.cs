@@ -32,6 +32,12 @@ public static class Fuzz
     /// Best <see cref="Ratio(string, string, double)"/> over every alignment of the shorter string
     /// inside the longer one. Finds the optimal alignment for needles of any length.
     /// </summary>
+    /// <remarks>
+    /// Cost is <c>O(len1 * len2 * min(len1, len2))</c> because the shorter string is scored against
+    /// every alignment window inside the longer one. This is unsuitable for very long inputs and can
+    /// effectively hang on multi-thousand-character strings; keep partial scoring to short-to-moderate
+    /// inputs or pre-trim long text before calling it.
+    /// </remarks>
     public static double PartialRatio(string s1, string s2, double scoreCutoff = 0.0) =>
         PartialRatio(s1, s2, FuzzOptions.Default, scoreCutoff);
 
@@ -132,6 +138,11 @@ public static class Fuzz
     /// scaled by 0.9 (length ratio up to 8) or 0.6 (beyond). The recommended default scorer.
     /// Returns 0 when either string is empty after preprocessing.
     /// </summary>
+    /// <remarks>
+    /// When the length branch pulls in the partial scorers this inherits
+    /// <see cref="PartialRatio(string, string, double)"/>'s <c>O(len1 * len2 * min(len1, len2))</c>
+    /// cost and is likewise unsuitable for very long inputs.
+    /// </remarks>
     public static double WRatio(string s1, string s2, double scoreCutoff = 0.0) =>
         WRatio(s1, s2, FuzzOptions.Default, scoreCutoff);
 

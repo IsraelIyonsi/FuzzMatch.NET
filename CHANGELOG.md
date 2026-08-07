@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.1] - 2026-08-07
+
+### Changed
+
+- Corrected the processor-parity documentation. The default processor classifies characters by asking the .NET runtime for each code point's Unicode category, and .NET's Unicode data is newer than the table rapidfuzz embeds in its compiled `default_process`. As a result a small set of recently-assigned BMP code points (Arabic Extended-B, a few CJK ideographs, some Latin Extended-D and modifier letters, and additions to Telugu, Kannada, Tagalog, Balinese and Glagolitic) are classified as alphanumeric by FuzzMatch but as separators by rapidfuzz, which replaces them with a space. The previous wording that BMP text matched rapidfuzz exactly overstated this: the score kernels do match rapidfuzz exactly on identical processed input, but the preprocessing step itself can diverge on those points. Common BMP text is unaffected. Resolving the skew by pinning rapidfuzz's embedded table is a roadmap item; the processor's behavior is unchanged in this release.
+
+### Added
+
+- A code-point-level processor-parity regression test that freezes the known rapidfuzz-version-skew set. It asserts that each listed code point is classified as a letter (kept) by the default processor and that the divergence is visible in scorer output, so any future change to the .NET runtime's classification of these points, or to the divergence set, fails the test and forces a documentation and behavior review.
+- Documented `Fuzz.PartialRatio`'s computational cost. It is `O(len1 * len2 * min(len1, len2))` because the shorter string is scored against every alignment window inside the longer one, which makes it unsuitable for very long inputs; `Fuzz.WRatio` inherits the cost when its length branch invokes the partial scorers. This is captured in XML `<remarks>` on both methods and in the README performance section. No length guard is added.
+
 ## [0.1.0] - 2026-08-04
 
 ### Added
