@@ -11,6 +11,7 @@ namespace FuzzMatch;
 public static class Process
 {
     private const int DefaultExtractLimit = 5;
+    private const double DefaultDedupeScoreCutoff = 70.0;
     private static readonly Scorer DefaultScorer = Fuzz.WRatio;
 
     /// <summary>
@@ -174,6 +175,84 @@ public static class Process
         return matches;
     }
 
+    /// <summary>
+    /// Collapses near-duplicate strings to one representative each. Items whose similarity is at
+    /// least <paramref name="scoreCutoff"/> under the scorer are treated as duplicates, and each such
+    /// cluster is reduced to a single survivor: the longest string in it, ties resolved to the earliest
+    /// occurrence. An item with no near-duplicates survives as itself. Survivors are returned in
+    /// first-occurrence order.
+    /// </summary>
+    /// <param name="items">The strings to deduplicate.</param>
+    /// <param name="scoreCutoff">Minimum similarity between 0 and 100 for two items to count as duplicates.</param>
+    /// <param name="scorer">The scorer used to compare items, or null for <see cref="Fuzz.WRatio(string, string, double)"/>.</param>
+    /// <returns>The surviving strings, one per cluster, in first-occurrence order.</returns>
+    public static IReadOnlyList<string> Dedupe(
+        IEnumerable<string> items,
+        double scoreCutoff = DefaultDedupeScoreCutoff,
+        Scorer? scorer = null) =>
+        Dedupe(items, IdentitySelector, scoreCutoff, scorer);
+
+    /// <summary>
+    /// Collapses near-duplicate elements to one representative each, comparing the text produced by
+    /// <paramref name="selector"/>. Elements whose text similarity is at least
+    /// <paramref name="scoreCutoff"/> under the scorer are treated as duplicates, and each such cluster
+    /// is reduced to a single survivor: the element with the longest text, ties resolved to the earliest
+    /// occurrence. An element with no near-duplicates survives as itself. Survivors are returned in
+    /// first-occurrence order.
+    /// </summary>
+    /// <typeparam name="T">The element type.</typeparam>
+    /// <param name="items">The elements to deduplicate.</param>
+    /// <param name="selector">Projects each element to the text compared by the scorer.</param>
+    /// <param name="scoreCutoff">Minimum similarity between 0 and 100 for two elements to count as duplicates.</param>
+    /// <param name="scorer">The scorer used to compare items, or null for <see cref="Fuzz.WRatio(string, string, double)"/>.</param>
+    /// <returns>The surviving elements, one per cluster, in first-occurrence order.</returns>
+    public static IReadOnlyList<T> Dedupe<T>(
+        IEnumerable<T> items,
+        Func<T, string> selector,
+        double scoreCutoff = DefaultDedupeScoreCutoff,
+        Scorer? scorer = null)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        ArgumentNullException.ThrowIfNull(selector);
+        ValidateScoreCutoff(scoreCutoff);
+        Scorer effectiveScorer = scorer ?? DefaultScorer;
+
+        IReadOnlyList<T> elements = items as IReadOnlyList<T> ?? [.. items];
+        int count = elements.Count;
+        var texts = new string[count];
+        for (int i = 0; i < count; i++)
+        {
+            texts[i] = SelectText(elements[i], selector, i);
+        }
+
+        var survivors = new List<T>();
+        var chosen = new HashSet<int>();
+        for (int i = 0; i < count; i++)
+        {
+            int canonical = i;
+            for (int j = 0; j < count; j++)
+            {
+                if (j != i
+                    && effectiveScorer(texts[i], texts[j], scoreCutoff) >= scoreCutoff
+                    && IsBetterSurvivor(texts[j], j, texts[canonical], canonical))
+                {
+                    canonical = j;
+                }
+            }
+
+            if (chosen.Add(canonical))
+            {
+                survivors.Add(elements[canonical]);
+            }
+        }
+
+        return survivors;
+    }
+
+    private static bool IsBetterSurvivor(string candidate, int candidateIndex, string current, int currentIndex) =>
+        candidate.Length > current.Length
+        || (candidate.Length == current.Length && candidateIndex < currentIndex);
+
     private static List<ExtractResult<T>> Collect<T>(
         string query,
         IEnumerable<T> choices,
@@ -266,6 +345,11 @@ public static class Process
         ArgumentNullException.ThrowIfNull(query);
         ArgumentNullException.ThrowIfNull(choices);
         ArgumentNullException.ThrowIfNull(selector);
+        ValidateScoreCutoff(scoreCutoff);
+    }
+
+    private static void ValidateScoreCutoff(double scoreCutoff)
+    {
         if (scoreCutoff is < 0.0 or > 100.0 || double.IsNaN(scoreCutoff))
         {
             throw new ArgumentOutOfRangeException(

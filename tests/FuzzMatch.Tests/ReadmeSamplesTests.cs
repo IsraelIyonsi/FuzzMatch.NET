@@ -44,6 +44,16 @@ public sealed class ReadmeSamplesTests
     }
 
     [Fact]
+    public void Dedupe_sample()
+    {
+        var names = new[] { "Frodo Baggins", "Frodo Baggin", "Bilbo Baggins", "Bilbo Baggins " };
+
+        var unique = Process.Dedupe(names, scoreCutoff: 90);
+
+        Assert.Equal(["Frodo Baggins", "Bilbo Baggins "], unique);
+    }
+
+    [Fact]
     public void Extract_supports_scorer_method_groups()
     {
         var result = Process.ExtractOne("query", ["query"], scorer: Fuzz.TokenSetRatio);

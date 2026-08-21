@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-08-21
+
+### Added
+
+- `Process.Dedupe`, mirroring thefuzz's `process.dedupe`: it collapses near-duplicate strings, keeping one survivor per cluster. Items whose similarity reaches `scoreCutoff` (default 70) under the scorer (`Fuzz.WRatio` by default, or any `Scorer` you pass) are treated as duplicates, and each cluster is reduced to its longest member, ties resolved to the earliest occurrence. Items with no near-duplicate survive as themselves, and survivors are returned in first-occurrence order. A generic `Dedupe<T>(items, selector, ...)` overload deduplicates any collection by projected text while returning the original elements, matching the `Extract` selector pattern.
+
 ## [0.1.1] - 2026-08-07
 
 ### Changed

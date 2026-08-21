@@ -12,11 +12,11 @@
 
   <PropertyGroup>
     <PackageId>FuzzMatch</PackageId>
-    <Version>0.1.1</Version>
+    <Version>0.2.0</Version>
     <Title>FuzzMatch</Title>
     <Authors>Israel Iyonsi</Authors>
     <Copyright>Copyright (c) 2026 Israel Iyonsi</Copyright>
-    <Description>Fast fuzzy string matching and best-match extraction with rapidfuzz semantics: the Fuzz.Ratio/PartialRatio/token/WRatio scorer family, Levenshtein, Indel, Jaro-Winkler, Hamming and LCS distance kernels, and Process.ExtractOne/Extract over any collection. Bit-parallel Myers/Hyyrö kernels with genuine scoreCutoff early exits, an allocation-free Ratio hot path, and scores verified against thousands of vectors generated from rapidfuzz itself. Zero external dependencies.</Description>
+    <Description>Fast fuzzy string matching and best-match extraction with rapidfuzz semantics: the Fuzz.Ratio/PartialRatio/token/WRatio scorer family, Levenshtein, Indel, Jaro-Winkler, Hamming and LCS distance kernels, Process.ExtractOne/Extract over any collection, and Process.Dedupe to collapse near-duplicate records. Bit-parallel Myers/Hyyrö kernels with genuine scoreCutoff early exits, an allocation-free Ratio hot path, and scores verified against thousands of vectors generated from rapidfuzz itself. Zero external dependencies.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <RepositoryUrl>https://github.com/IsraelIyonsi/FuzzMatch.NET</RepositoryUrl>
     <PackageProjectUrl>https://github.com/IsraelIyonsi/FuzzMatch.NET</PackageProjectUrl>

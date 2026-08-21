@@ -49,7 +49,18 @@ var duplicates = Process.Extract(
 // [ (Customer 1, 100.0, index 0), (Customer 2, 95.0, index 1), (Customer 5, 95.0, index 4) ]
 ```
 
-`Process.ExtractOne` returns the single best match (or null below the cutoff), `Process.Extract` the top `limit` matches sorted by score, `Process.ExtractAll` everything above the cutoff in original order, and `Process.ExtractSorted` everything above the cutoff sorted. Every result carries the choice, its score, and its index in the source sequence. Ties keep the earliest choice. Any scorer below can be passed by method group: `Process.ExtractOne(query, choices, scorer: Fuzz.TokenSetRatio)`.
+Deduplicate a list in one call with `Process.Dedupe`: it clusters items that match at or above the cutoff and keeps one survivor per cluster, the longest string, ties going to the earliest occurrence.
+
+```csharp
+using FuzzMatch;
+
+var names = new[] { "Frodo Baggins", "Frodo Baggin", "Bilbo Baggins", "Bilbo Baggins " };
+
+var unique = Process.Dedupe(names, scoreCutoff: 90);
+// [ "Frodo Baggins", "Bilbo Baggins " ] - each cluster collapses to its longest member
+```
+
+`Process.ExtractOne` returns the single best match (or null below the cutoff), `Process.Extract` the top `limit` matches sorted by score, `Process.ExtractAll` everything above the cutoff in original order, and `Process.ExtractSorted` everything above the cutoff sorted. `Process.Dedupe` collapses near-duplicates and returns the surviving items in first-occurrence order, with a `Dedupe<T>(items, selector, ...)` overload for object collections. Every extraction result carries the choice, its score, and its index in the source sequence. Ties keep the earliest choice. Any scorer below can be passed by method group: `Process.ExtractOne(query, choices, scorer: Fuzz.TokenSetRatio)`.
 
 ## Scorers
 
